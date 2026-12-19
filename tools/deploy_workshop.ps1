@@ -47,4 +47,14 @@ Copy-Item -LiteralPath $exe -Destination (Join-Path $dest 'BrightWheel.exe') -Fo
 Write-Host "[ok] deployed to $dest"
 Write-Host "Executable: $(Join-Path $dest 'BrightWheel.exe')"
 Write-Host "Version: $newVersion"
+
+# Register this deployment in lanrepo's desktop catalog. Non-fatal: the deploy
+# itself already succeeded, so a missing/old lanrepo must not turn it red.
+$lanrepoCmd = Get-Command lanrepo -CommandType Application -ErrorAction SilentlyContinue
+if ($lanrepoCmd) {
+    & $lanrepoCmd.Source register brightwheel --name "BrightWheel" --dir $dest --exe (Join-Path $dest 'BrightWheel.exe') --version $newVersion --source $Root
+    if ($LASTEXITCODE -ne 0) { Write-Warning 'lanrepo register failed (deployment is still fine)' }
+} else {
+    Write-Warning 'lanrepo not found on PATH; skipped desktop catalog registration'
+}
 exit 0
